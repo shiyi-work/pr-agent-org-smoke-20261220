@@ -2,5 +2,8 @@
 
 
 def average_score(scores):
-    """返回平均分，空输入返回 0。"""
-    return sum(scores) / len(scores)
+    """返回可迭代分数的平均值，空输入返回 0。"""
+    values = tuple(scores)
+    if not values:
+        return 0
+    return sum(values) / len(values)
