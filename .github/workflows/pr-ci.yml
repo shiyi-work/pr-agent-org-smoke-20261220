@@ -1,0 +1,50 @@
+name: Project PR CI
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, edited]
+  merge_group:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: project-pr-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Project PR CI
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: 检出待合并的提交
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: 校验提交与项目内容
+        shell: bash
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 -I -B - <<'PY'
+          import runpy
+          import unittest
+
+          average = runpy.run_path("scores.py")["average_score"]
+
+
+          class Scores(unittest.TestCase):
+              def test_empty(self):
+                  self.assertEqual(average([]), 0)
+
+              def test_fraction(self):
+                  self.assertAlmostEqual(average([-1, 0, 3]), 2 / 3)
+
+              def test_one_shot_iterable(self):
+                  self.assertEqual(average(iter([2, 4, 6])), 4)
+
+
+          unittest.main()
+          PY
